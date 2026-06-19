@@ -36,7 +36,7 @@ function App() {
   const [mode, setMode] = useState<InputMode>("upload");
   const [status, setStatus] = useState<OcrStatus>(initialStatus);
   const [scan, setScan] = useState<OcrScan | null>(null);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState("");
   const [copiedId, setCopiedId] = useState("");
@@ -46,10 +46,6 @@ function App() {
 
   const busy = status.phase === "loading" || status.phase === "scanning";
   const actions = useMemo(() => extractActions(scan?.lines ?? []), [scan]);
-
-  useEffect(() => {
-    setHistory(loadHistory());
-  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -129,8 +125,8 @@ function App() {
     setHistory([]);
   };
 
-  const loadPastScan = (item: HistoryItem) => {
-    const { id: _id, title: _title, ...pastScan } = item;
+  const loadPastScan = ({ image, lines, metrics, scannedAt }: HistoryItem) => {
+    const pastScan = { image, lines, metrics, scannedAt };
     setScan(pastScan);
     setStatus({ phase: "done", message: `${pastScan.lines.length} lines restored` });
   };
@@ -367,7 +363,7 @@ function OcrOverlay({ scan }: { scan: OcrScan }) {
       <svg
         className="box-overlay"
         viewBox={`0 0 ${scan.image.width} ${scan.image.height}`}
-        preserveAspectRatio="none"
+        preserveAspectRatio="xMidYMid meet"
       >
         {scan.lines.map((line) =>
           line.poly.length ? (
